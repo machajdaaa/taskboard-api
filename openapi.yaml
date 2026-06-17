@@ -1,0 +1,271 @@
+openapi: 3.0.3
+info:
+  title: Taskboard API
+  description: REST API for a university task management demo app
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:3000
+    description: Local development server
+
+paths:
+  /api/tasks:
+    get:
+      summary: List all tasks
+      description: Returns all tasks, optionally filtered by status.
+      operationId: listTasks
+      tags:
+        - Tasks
+      parameters:
+        - name: status
+          in: query
+          description: Filter tasks by status
+          required: false
+          schema:
+            $ref: '#/components/schemas/TaskStatus'
+      responses:
+        '200':
+          description: List of tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Task'
+              example:
+                - id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                  title: Připravit prezentaci k semináři
+                  description: Dokončit PowerPoint s výsledky týmového projektu a připravit 10minutový projev.
+                  status: in_progress
+                  createdAt: '2026-06-01T09:00:00.000Z'
+                  updatedAt: '2026-06-10T14:30:00.000Z'
+                - id: b2c3d4e5-f6a7-8901-bcde-f12345678901
+                  title: Odevzdat semestrální práci
+                  description: Napsat závěrečnou kapitolu a odevzdat PDF do Moodle do pátku 23:59.
+                  status: todo
+                  createdAt: '2026-05-20T08:00:00.000Z'
+                  updatedAt: '2026-05-20T08:00:00.000Z'
+
+    post:
+      summary: Create a task
+      description: Creates a new task with the provided data.
+      operationId: createTask
+      tags:
+        - Tasks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTaskRequest'
+            example:
+              title: Nový úkol
+              description: Testovací popis
+              status: todo
+      responses:
+        '201':
+          description: Task created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+
+  /api/tasks/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: Task UUID
+        schema:
+          type: string
+          format: uuid
+
+    get:
+      summary: Get a task by ID
+      description: Returns a single task by its UUID.
+      operationId: getTask
+      tags:
+        - Tasks
+      responses:
+        '200':
+          description: Task found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+              example:
+                id: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+                title: Připravit prezentaci k semináři
+                description: Dokončit PowerPoint s výsledky týmového projektu a připravit 10minutový projev.
+                status: in_progress
+                createdAt: '2026-06-01T09:00:00.000Z'
+                updatedAt: '2026-06-10T14:30:00.000Z'
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Task not found
+
+    patch:
+      summary: Update a task
+      description: Partially updates a task's title, description, or status.
+      operationId: updateTask
+      tags:
+        - Tasks
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateTaskRequest'
+            example:
+              status: done
+      responses:
+        '200':
+          description: Task updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Task'
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '422':
+          description: Validation error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationErrorResponse'
+
+    delete:
+      summary: Delete a task
+      description: Deletes a task by its UUID.
+      operationId: deleteTask
+      tags:
+        - Tasks
+      responses:
+        '204':
+          description: Task deleted successfully
+        '404':
+          description: Task not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+components:
+  schemas:
+    TaskStatus:
+      type: string
+      enum:
+        - todo
+        - in_progress
+        - done
+      default: todo
+
+    Task:
+      type: object
+      required:
+        - id
+        - title
+        - status
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          format: uuid
+          example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+        title:
+          type: string
+          maxLength: 100
+          example: Připravit prezentaci k semináři
+        description:
+          type: string
+          example: Dokončit PowerPoint s výsledky týmového projektu.
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+        createdAt:
+          type: string
+          format: date-time
+          example: '2026-06-01T09:00:00.000Z'
+        updatedAt:
+          type: string
+          format: date-time
+          example: '2026-06-10T14:30:00.000Z'
+
+    CreateTaskRequest:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          maxLength: 100
+          example: Nový úkol
+        description:
+          type: string
+          example: Testovací popis
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+
+    UpdateTaskRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          maxLength: 100
+          example: Aktualizovaný název
+        description:
+          type: string
+          example: Aktualizovaný popis
+        status:
+          $ref: '#/components/schemas/TaskStatus'
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Task not found
+
+    ValidationError:
+      type: object
+      properties:
+        type:
+          type: string
+        value:
+          type: string
+        msg:
+          type: string
+        path:
+          type: string
+        location:
+          type: string
+
+    ValidationErrorResponse:
+      type: object
+      properties:
+        errors:
+          type: array
+          items:
+            $ref: '#/components/schemas/ValidationError'
+      example:
+        errors:
+          - type: field
+            value: ''
+            msg: Title is required
+            path: title
+            location: body
